@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fire Control</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="bar">
+  <h1>Fire Control</h1>
+  <div class="clock" id="clock" title="Time since contact">00:00</div>
+  <div class="seg" id="timeScale" title="Time compression  [ and ]">
+    <button data-ts="0">Pause</button><button data-ts="1" class="on">1×</button><button data-ts="2">2×</button><button data-ts="4">4×</button><button data-ts="8">8×</button><button data-ts="16">16×</button>
+  </div>
+  <div class="risk" title="How close the target's lookouts are to spotting the periscope">
+    <label>Scope exposure</label>
+    <div class="meter"><i id="riskBar"></i></div>
+  </div>
+  <label class="lookouts" title="How quickly her lookouts spot your periscope. Takes effect at once.">Lookouts
+    <select id="lookouts">
+      <option value="0">Asleep</option>
+      <option value="0.35" selected>Dozy</option>
+      <option value="1">Alert</option>
+      <option value="2.2">Sharp</option>
+    </select>
+  </label>
+  <button id="bTutorial">Tutorial</button>
+  <button id="newGame">New contact</button>
+</header>
+
+<main>
+  <section class="panel" id="scopePanel">
+    <h2>Periscope</h2>
+    <canvas id="scope" title="Drag or use the left and right arrow keys to train the scope"></canvas>
+    <dl class="readouts">
+      <div><dt>Bearing</dt><dd id="rBrg">000°</dd></div>
+      <div><dt>Relative</dt><dd id="rRel">000°</dd></div>
+      <div><dt>Power</dt><dd id="rPow">1.5×</dd></div>
+      <div><dt>Stadimeter</dt><dd id="rStad">off</dd></div>
+    </dl>
+    <div class="row">
+      <button id="bScope"><kbd>P</kbd> <span>Up scope</span></button>
+      <button id="bPower"><kbd>Z</kbd> <span>Power</span></button>
+      <button id="bStad"><kbd>S</kbd> Stadimeter</button>
+      <button id="bSound" title="Ask the sound operator for a rough bearing">Sound</button>
+      <button id="bMark" class="primary"><kbd>Space</kbd> Mark</button>
+    </div>
+    <div class="manual">
+      <div class="seg" id="classTabs" title="Recognition manual: pick the class you think she is. The stadimeter uses its masthead height."></div>
+      <div class="manualBody">
+        <canvas id="manual"></canvas>
+        <div class="manualSide">
+          <p class="mono" id="classData"></p>
+          <div class="aobRow"><label for="aob">Angle on the bow</label><output id="aobOut">Starboard 30°</output></div>
+          <input type="range" id="aob" min="-180" max="180" step="1" value="30">
+          <button id="bAob">Course from AoB → TDC</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="plotPanel">
+    <h2>Plot</h2>
+    <canvas id="plot"></canvas>
+    <dl class="readouts">
+      <div><dt>Plot course</dt><dd id="pCourse">—</dd></div>
+      <div><dt>Plot speed</dt><dd id="pSpeed">—</dd></div>
+      <div><dt>Fixes used</dt><dd id="pFixes">0</dd></div>
+    </dl>
+    <div class="row">
+      <button id="bPlotTdc" class="primary">Plot → TDC</button>
+      <button id="bCentre">Centre plot</button>
+      <label class="check"><input type="checkbox" id="reveal"> Show actual track</label>
+    </div>
+    <p class="hint">Each mark with a range drops a fix. The dashed line is the best straight track through the fixes in use. Click a fix to strike it out. Drag to pan, scroll to zoom.</p>
+    <ul class="legend">
+      <li><i style="background:#1d3557"></i>Own ship</li>
+      <li><i style="background:#3b3a36"></i>Fixes and plot</li>
+      <li><i style="background:#1f5aa8"></i>TDC target</li>
+      <li><i style="background:#b3261e"></i>Torpedoes</li>
+      <li><i style="background:#6a1b9a"></i>Actual</li>
+    </ul>
+  </section>
+
+  <section class="side">
+    <div class="panel" id="coach">
+      <h2><span id="coachCount">Step 1</span></h2>
+      <h3 id="coachTitle"></h3>
+      <p id="coachBody"></p>
+      <p id="coachStatus" aria-live="polite"></p>
+      <div class="coachBtns">
+        <button id="coachNext" class="primary">Next</button>
+        <button id="coachSkip">Skip step</button>
+        <button id="coachRestart">Restart</button>
+        <button id="coachExit">Exit tutorial</button>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Torpedo Data Computer</h2>
+      <div class="dial">
+        <label>Target course</label>
+        <div class="nudge"><button data-n="course" data-d="-10">−10</button><button data-n="course" data-d="-1">−1</button><output id="tCourse">000°</output><button data-n="course" data-d="1">+1</button><button data-n="course" data-d="10">+10</button></div>
+      </div>
+      <div class="dial">
+        <label>Target speed</label>
+        <div class="nudge"><button data-n="speed" data-d="-1">−1</button><button data-n="speed" data-d="-0.5">−½</button><output id="tSpeed">0.0 kt</output><button data-n="speed" data-d="0.5">+½</button><button data-n="speed" data-d="1">+1</button></div>
+      </div>
+      <dl class="gen">
+        <div><dt>Generated bearing</dt><dd id="gBrg">—</dd></div>
+        <div><dt>Generated range</dt><dd id="gRng">—</dd></div>
+        <div><dt>Angle on the bow</dt><dd id="gAob">—</dd></div>
+        <div><dt>Gyro angle</dt><dd id="gGyro">—</dd></div>
+        <div><dt>Track angle</dt><dd id="gTrack">—</dd></div>
+        <div><dt>Torpedo run</dt><dd id="gRun">—</dd></div>
+      </dl>
+      <div class="dial">
+        <label>Spread offset</label>
+        <div class="nudge"><button data-n="spread" data-d="-1">−1</button><button data-n="spread" data-d="-0.5">−½</button><output id="tSpread">0.0°</output><button data-n="spread" data-d="0.5">+½</button><button data-n="spread" data-d="1">+1</button></div>
+      </div>
+      <div class="fireRow">
+        <div>
+          <div class="tubes" id="tubes"></div>
+          <div class="light" id="solLight">No target data</div>
+        </div>
+        <button id="bFire" class="fire"><kbd>F</kbd> Fire</button>
+      </div>
+    </div>
+
+    <div class="panel" id="helmPanel">
+      <h2>Helm</h2>
+      <div class="dial">
+        <label>Ordered course</label>
+        <div class="nudge"><button data-n="helm" data-d="-10">−10</button><button data-n="helm" data-d="-1">−1</button><output id="hCourse">000°</output><button data-n="helm" data-d="1">+1</button><button data-n="helm" data-d="10">+10</button></div>
+      </div>
+      <div class="seg" id="bells">
+        <button data-kt="0">Stop</button><button data-kt="2" class="on">⅓</button><button data-kt="4">⅔</button><button data-kt="6">Std</button><button data-kt="8.5">Flank</button>
+      </div>
+      <dl class="gen">
+        <div><dt>Heading</dt><dd id="hHead">000°</dd></div>
+        <div><dt>Speed</dt><dd id="hSpeed">0.0 kt</dd></div>
+      </dl>
+    </div>
+
+    <div class="panel logPanel">
+      <h2>Conn</h2>
+      <ol id="log"></ol>
+    </div>
+  </section>
+</main>
+
+<script src="js/sim.js"></script>
+<script src="js/ships.js"></script>
+<script src="js/periscope.js"></script>
+<script src="js/plot.js"></script>
+<script src="js/tutorial.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
