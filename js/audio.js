@@ -13,7 +13,7 @@
   const AC = root.AudioContext || root.webkitAudioContext;
   const SOUND_SPEED = 1640; // yards per second through sea water
   const BEAT_FROM = 0.3; // exposure at which the heartbeat starts
-  const HOIST_TIME = 0.9; // seconds; matches the periscope's rise
+  const SCOPE_RISE = 0.9; // seconds the periscope takes to come up
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
   // ---- building blocks ----------------------------------------------------
@@ -172,41 +172,12 @@
       hiss(c, out, t, { filter: 'bandpass', f0: 2500, q: 1.5, attack: 0.001, peak: 0.14, decay: 0.03 });
     },
 
-    // The periscope hoist: a motor running up (or down), the clunk as the scope
-    // seats, and going up, water streaming off the head.
-    hoist(c, out, t, up, dur = HOIST_TIME) {
+    // The scope breaking surface: water streaming off the head window.
+    scopeWater(c, out, t) {
       const bus = c.createGain();
       bus.connect(out);
-      const f0 = up ? 58 : 86;
-      const f1 = up ? 88 : 56;
-      const lp = c.createBiquadFilter();
-      lp.type = 'lowpass';
-      lp.frequency.value = 1100;
-      const env = c.createGain();
-      env.gain.setValueAtTime(0.0001, t);
-      env.gain.exponentialRampToValueAtTime(0.17, t + 0.07);
-      env.gain.setValueAtTime(0.17, t + dur - 0.06);
-      env.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.03);
-      const oscs = [['sawtooth', 1, 0.55], ['sawtooth', 2.01, 0.3], ['square', 0.5, 0.2]].map(([type, mult, level]) => {
-        const o = c.createOscillator();
-        o.type = type;
-        o.frequency.setValueAtTime(f0 * mult, t);
-        o.frequency.linearRampToValueAtTime(f1 * mult, t + dur);
-        const g = c.createGain();
-        g.gain.value = level;
-        o.connect(g);
-        g.connect(lp);
-        o.start(t);
-        o.stop(t + dur + 0.08);
-        return o;
-      });
-      lp.connect(env);
-      env.connect(bus);
-      hiss(c, bus, t, { filter: 'bandpass', f0: 2200, q: 0.6, attack: 0.06, peak: 0.05, decay: dur });
-      tone(c, bus, t + dur, { type: 'triangle', f0: 150, f1: 60, glide: 0.07, attack: 0.003, peak: 0.45, decay: 0.16, lp: 600 });
-      hiss(c, bus, t + dur, { f0: 900, attack: 0.002, peak: 0.2, decay: 0.05 });
-      if (up) hiss(c, bus, t + dur - 0.15, { filter: 'highpass', f0: 2600, f1: 1300, glide: 1.2, attack: 0.08, peak: 0.13, decay: 1.3 });
-      oscs[0].onended = () => setTimeout(() => bus.disconnect(), 2000);
+      hiss(c, bus, t, { filter: 'highpass', f0: 2600, f1: 1300, glide: 1.2, attack: 0.08, peak: 0.13, decay: 1.3 });
+      setTimeout(() => bus.disconnect(), 3000);
       return bus;
     },
 
@@ -251,11 +222,11 @@
   }
 
   // A context takes a moment to start after the unlocking key or click. Counting it as
-  // live during that moment means the very first P press still gets its hoist motor.
+  // live during that moment means the very first P press still gets its sound.
   const live = () => !!ctx && (ctx.state === 'running' || (ctx.state === 'suspended' && performance.now() - wakingAt < 400));
 
   // ---- watching the world -------------------------------------------------
-  const st = { world: null, torps: new Map(), scopeUp: false, sec: -1, nextBeat: 0, whines: [], hoist: null };
+  const st = { world: null, torps: new Map(), scopeUp: false, sec: -1, nextBeat: 0, whines: [], scope: null };
 
   // Called once a frame. o.timeScale is the clock setting (0 = paused).
   function update(w, o) {
@@ -265,12 +236,12 @@
 
     if (w !== st.world) {
       // A new contact: take things as they are without announcing any of it.
-      if (on) { for (const v of st.whines) kill(v.bus, now); kill(st.hoist, now); }
+      if (on) { for (const v of st.whines) kill(v.bus, now); kill(st.scope, now); }
       st.world = w;
       st.torps = new Map(w.torps.map((tp) => [tp.id, tp.state]));
       st.scopeUp = w.scopeUp;
       st.whines = [];
-      st.hoist = null;
+      st.scope = null;
       st.nextBeat = 0;
       return;
     }
@@ -278,8 +249,9 @@
     if (w.scopeUp !== st.scopeUp) {
       st.scopeUp = w.scopeUp;
       if (on) {
-        kill(st.hoist, now);
-        st.hoist = V.hoist(ctx, master, now, w.scopeUp);
+        // Going up, water streams off as the head clears the surface. Going down is silent.
+        kill(st.scope, now);
+        st.scope = w.scopeUp ? V.scopeWater(ctx, master, now + SCOPE_RISE - 0.15) : null;
       }
     }
 

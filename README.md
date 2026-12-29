@@ -98,7 +98,7 @@ with the truth.
 Audio is on by default; the toggle and volume slider are at the top of the Conn log, and
 `M` mutes. You hear the tube fire and the torpedo run out, a stopwatch ticking while a fish
 is in the water, and, if it hits, the explosion arriving a second or so after you see the
-column of water. The periscope hoist motor runs when the scope goes up or down. With the
+column of water. Water hisses off the head window as the scope comes up. With the
 scope up, a heartbeat starts once the exposure meter is about a third full and quickens as
 it fills, so you can keep your eye on the lens.
 
@@ -383,7 +383,7 @@ compares the world with what it saw last time:
 | Any torpedo still running, at 1× | A stopwatch tick each game second |
 | A torpedo's state becomes `hit` | Explosion, delayed by range ÷ 1,640 yd/s (the speed of sound in sea water) and quieter with range |
 | A torpedo's state becomes `dud` | A dull clang, delayed the same way |
-| `scopeUp` flips | Hoist motor for 0.9 s, a clunk as it seats, and water streaming off when going up |
+| `scopeUp` becomes true | Water streaming off the head window as the scope clears the surface. Lowering it is silent |
 | Scope up and exposure above 0.3 | A heartbeat, from 44 a minute and quiet up to 150 a minute and loud as exposure nears 1 |
 
 Running sounds (screws, stopwatch) are dropped when the clock is above 1×, since they

@@ -75,7 +75,7 @@
 
   // Play each sound in turn, two seconds apart (click the page first so audio is allowed).
   window.listen = async () => {
-    const list = [['hoist', true], ['hoist', false], ['fire'], ['whine'], ['tick', 0], ['tick', 1], ['explosion', 1], ['explosion', 0.5], ['dud'], ['heartbeat', 0.3], ['heartbeat', 1]];
+    const list = [['scopeWater'], ['fire'], ['whine'], ['tick', 0], ['tick', 1], ['explosion', 1], ['explosion', 0.5], ['dud'], ['heartbeat', 0.3], ['heartbeat', 1]];
     for (const [name, ...args] of list) {
       console.log(name, ...args);
       Sound.play(name, ...args);
