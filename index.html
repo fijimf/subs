@@ -31,8 +31,26 @@
 
 <main>
   <section class="panel" id="scopePanel">
-    <h2>Periscope</h2>
-    <canvas id="scope" title="Drag or use the left and right arrow keys to train the scope"></canvas>
+    <div class="panelHead">
+      <h2>Periscope</h2>
+      <label class="lookouts" title="Weather and light. 'As found' rolls them for each contact.">Conditions
+        <select id="conditions">
+          <option value="" selected>As found</option>
+        </select>
+      </label>
+    </div>
+    <div class="scopeWrap">
+      <canvas id="scope" title="Drag or use the left and right arrow keys to train the scope"></canvas>
+      <div id="scopeWarn" class="scopeWarn" role="alertdialog" aria-labelledby="scopeWarnTitle" aria-describedby="scopeWarnText" hidden>
+        <strong id="scopeWarnTitle">Clock is fast</strong>
+        <p id="scopeWarnText"></p>
+        <div class="row">
+          <button id="bWarnSlow" class="primary"><kbd>P</kbd> <span>Slow to 1× and raise</span></button>
+          <button id="bWarnFast"><span>Raise anyway</span></button>
+          <button id="bWarnCancel"><kbd>Esc</kbd> <span>Stay down</span></button>
+        </div>
+      </div>
+    </div>
     <dl class="readouts">
       <div><dt>Bearing</dt><dd id="rBrg">000°</dd></div>
       <div><dt>Relative</dt><dd id="rRel">000°</dd></div>
@@ -156,6 +174,7 @@
 </main>
 
 <script src="js/sim.js"></script>
+<script src="js/weather.js"></script>
 <script src="js/ships.js"></script>
 <script src="js/periscope.js"></script>
 <script src="js/plot.js"></script>

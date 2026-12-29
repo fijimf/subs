@@ -87,7 +87,23 @@ h2, h3 {
   color: var(--dim);
 }
 
-.plotWrap { position: relative; }
+.plotWrap, .scopeWrap { position: relative; }
+.scopeWarn {
+  position: absolute;
+  left: 50%;
+  top: 58%;
+  transform: translateX(-50%);
+  width: min(86%, 380px);
+  padding: 12px 14px;
+  background: rgba(16, 20, 22, 0.96);
+  border: 1px solid var(--amber);
+  border-radius: 4px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.6);
+}
+.scopeWarn[hidden] { display: none; }
+.scopeWarn strong { display: block; font: 600 12px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--amber); }
+.scopeWarn p { margin: 6px 0 10px; font-size: 13px; line-height: 1.4; }
+.scopeWarn .row { margin: 0; flex-wrap: wrap; gap: 6px; }
 .zoom { position: absolute; top: 8px; left: 8px; display: flex; flex-direction: column; }
 .zoom button {
   width: 30px;
@@ -103,9 +119,9 @@ h2, h3 {
 .zoom button:last-child { border-radius: 0 0 4px 4px; margin-top: -1px; }
 .zoom button:hover { background: #fff8e2; }
 
-canvas#scope, canvas#plot, .plotWrap {
+canvas#scope, canvas#plot, .plotWrap, .scopeWrap {
   width: 100%;
-  max-width: clamp(300px, calc(100vh - 372px), 620px);
+  max-width: clamp(300px, calc(100vh - 380px), 620px);
   margin: 0 auto;
 }
 
@@ -115,7 +131,7 @@ canvas#scope, canvas#plot {
   border-radius: 3px;
   touch-action: none;
 }
-.plotWrap canvas#plot { max-width: none; }
+.plotWrap canvas#plot, .scopeWrap canvas#scope { max-width: none; }
 
 canvas#scope { cursor: ew-resize; background: #07090a; }
 canvas#plot { cursor: grab; background: #e8e1cd; }
@@ -223,6 +239,9 @@ canvas#manual { width: 52%; max-width: 280px; height: 104px; background: #cfd6d3
 #log .warn { color: var(--amber); }
 #log .dim { color: var(--dim); }
 
+.panelHead { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.panelHead h2 { margin: 0; }
+.panelHead select { padding: 2px 4px; font-size: 12px; }
 .lookouts { color: var(--dim); font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; display: flex; align-items: center; gap: 6px; }
 select { font: 13px inherit; color: var(--ink); background: var(--btn); border: 1px solid #45525a; border-radius: 3px; padding: 4px 6px; text-transform: none; letter-spacing: 0; }
 

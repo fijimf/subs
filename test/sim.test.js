@@ -91,6 +91,19 @@ test('lookout alertness scales how long the scope can stay up', () => {
   assert.ok(exposureToAlert(1) > exposureToAlert(2.2));
 });
 
+test('poor light and weather make the scope harder to spot', () => {
+  const exposureToAlert = (spotting) => {
+    const w = Sim.newWorld(11, CLASSES);
+    w.spotting = spotting;
+    w.scopeUp = true;
+    for (let t = 0; t < 4800; t++) { Sim.step(w, 1); if (w.target.alerted) return t; }
+    return Infinity;
+  };
+  assert.strictEqual(Sim.newWorld(11, CLASSES).spotting, 1);
+  assert.ok(exposureToAlert(0.35) > exposureToAlert(1));
+  assert.ok(exposureToAlert(1) > exposureToAlert(1.1));
+});
+
 test('a pinned scenario is exactly what was asked for', () => {
   const w = Sim.newWorld(1, CLASSES, { scenario: { cls: 'freighter', cpaBrg: 20, cpaDist: 1500, side: 1, skew: 0, back: 3500, speed: 9 } });
   assert.strictEqual(w.target.cls.id, 'freighter');

@@ -3,7 +3,7 @@
   "private": true,
   "description": "Prototype: WWII US submarine torpedo fire control (periscope + plotting board)",
   "scripts": {
-    "start": "python3 -m http.server 8642 --bind 127.0.0.1",
+    "start": "python3 tools/serve.py 8642",
     "test": "node --test test/sim.test.js"
   }
 }

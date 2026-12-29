@@ -135,6 +135,7 @@
       scopeUp: false,
       detection: 0,
       lookouts: 1, // how sharp her lookouts are: 0 = never spot the scope
+      spotting: 1, // how easy the weather and light make it for them
       tubes: OWN.tubes,
       own: { x: 0, y: 0, heading: 0, speed: 2, orderedCourse: 0, orderedSpeed: 2, track: [{ x: 0, y: 0 }] },
       target: {
@@ -281,7 +282,7 @@
     const g = w.target;
     if (w.scopeUp && g.state === 'steaming' && !g.alerted) {
       const r = Math.max(300, dist(o, g));
-      w.detection += w.lookouts * 0.012 * Math.pow(1500 / r, 2) * (1 + o.speed / 4) * h;
+      w.detection += w.lookouts * w.spotting * 0.012 * Math.pow(1500 / r, 2) * (1 + o.speed / 4) * h;
       if (w.detection >= 1) {
         w.detection = 1;
         alertTarget(w);

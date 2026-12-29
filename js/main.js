@@ -39,6 +39,17 @@
   if (store.get('fc.lookouts') != null) lookoutsEl.value = store.get('fc.lookouts');
   const lookoutRate = () => Number(lookoutsEl.value);
 
+  const condEl = $('conditions');
+  for (const p of Object.values(Weather.PRESETS)) condEl.append(new Option(p.name, p.id));
+  // Roll the weather for this contact (or take the one chosen) and tell the scope and the sim.
+  function setConditions(seed, forced, announce) {
+    const c = Weather.roll(seed, forced || condEl.value);
+    scope.setConditions(c);
+    world.spotting = c.preset.spot;
+    if (announce) log(`Weather: ${c.preset.blurb.charAt(0).toLowerCase()}${c.preset.blurb.slice(1)}.`, 'dim');
+  }
+  condEl.addEventListener('change', () => { condEl.blur(); setConditions(world.seed, null, true); });
+
   // ---- log -------------------------------------------------------------
   const logEl = $('log');
   function log(text, kind, t) {
@@ -75,11 +86,13 @@
     const far = S.vec(sb, opts.frameRange || 7000);
     plot.frame([world.own, far]);
     if (opts.tutorial) {
+      setConditions(seed, 'clear');
       log(`Training contact. Sound reports screws bearing ${deg(sb)}.`, 'warn');
       syncButtons();
       return;
     }
     log(`Contact ${seed}. Sound reports screws bearing ${deg(sb)}, distant.`, 'warn');
+    setConditions(seed, null, true);
     log('Up scope and have a look. Call the class, then range and bearing.', 'dim');
     log('Keys: ← → train the scope. With the stadimeter on, ↑ ↓ or scroll lifts the ghost image: sit its waterline on the real masthead. Shift is faster.', 'dim');
     syncButtons();
@@ -87,10 +100,30 @@
 
   function refit() { fit = S.fitTrack(world.obs); }
 
+  // With the clock run up, exposure builds that many times faster in real time,
+  // so the scope does not go up at more than 1× without asking first.
+  const warnEl = $('scopeWarn');
+  function hideScopeWarn() { warnEl.hidden = true; }
+  function raiseScope(slow) {
+    hideScopeWarn();
+    if (slow) setTimeScale(1);
+    world.scopeUp = true;
+    syncButtons();
+  }
   function toggleScope() {
+    if (!warnEl.hidden) return raiseScope(true); // P a second time takes the safe answer
+    if (!world.scopeUp && timeScale > 1) {
+      $('scopeWarnText').textContent = `Time is running at ${timeScale}×. With the scope up, her lookouts get ${timeScale} seconds of looking for every one of yours.`;
+      $('bWarnFast').lastElementChild.textContent = `Raise at ${timeScale}×`;
+      warnEl.hidden = false;
+      return;
+    }
     world.scopeUp = !world.scopeUp;
     syncButtons();
   }
+  $('bWarnSlow').addEventListener('click', (e) => { e.currentTarget.blur(); raiseScope(true); });
+  $('bWarnFast').addEventListener('click', (e) => { e.currentTarget.blur(); raiseScope(false); });
+  $('bWarnCancel').addEventListener('click', (e) => { e.currentTarget.blur(); hideScopeWarn(); });
 
   function mark() {
     if (!world.scopeUp) return log('The scope is down.', 'dim');
@@ -165,6 +198,7 @@
   // ---- controls --------------------------------------------------------
   function setTimeScale(ts) {
     timeScale = ts;
+    hideScopeWarn(); // the question was about the old setting
     for (const b of $('timeScale').children) b.classList.toggle('on', Number(b.dataset.ts) === ts);
   }
 
@@ -261,6 +295,7 @@
     switch (k.toLowerCase()) {
       case ' ': mark(); break;
       case 'p': toggleScope(); break;
+      case 'escape': hideScopeWarn(); break;
       case 'z': scope.togglePower(); syncButtons(); break;
       case 's': scope.stadOn = !scope.stadOn; syncButtons(); break;
       case 'f': fire(); break;
