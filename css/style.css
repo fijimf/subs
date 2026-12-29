@@ -53,6 +53,11 @@ h1 span {
 .clock { font: 600 20px var(--mono); font-variant-numeric: tabular-nums; }
 
 .risk { display: flex; align-items: center; gap: 8px; }
+.sound { display: flex; align-items: center; gap: 6px; }
+.sound[hidden] { display: none; }
+.sound button { min-width: 78px; padding: 2px 8px; font-size: 12px; }
+.sound button[aria-pressed="false"] { color: var(--dim); }
+.sound input { width: 72px; accent-color: var(--amber); }
 .risk label { color: var(--dim); font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; }
 .meter { width: 120px; height: 9px; background: #0d1011; border: 1px solid var(--panel-edge); border-radius: 2px; overflow: hidden; }
 .meter i { display: block; height: 100%; width: 0; background: var(--green); }

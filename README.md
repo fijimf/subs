@@ -93,6 +93,15 @@ and then speeds up, or you can run fast with it up, or `Esc` leaves the clock wh
 After the attack the plot shows her actual track and the log compares each shot's solution
 with the truth.
 
+### Sound
+
+Audio is on by default; the toggle and volume slider are at the top of the Conn log, and
+`M` mutes. You hear the tube fire and the torpedo run out, a stopwatch ticking while a fish
+is in the water, and, if it hits, the explosion arriving a second or so after you see the
+column of water. The periscope hoist motor runs when the scope goes up or down. With the
+scope up, a heartbeat starts once the exposure meter is about a third full and quickens as
+it fills, so you can keep your eye on the lens.
+
 ### Keys
 
 | Key | Action | Key | Action |
@@ -102,11 +111,13 @@ with the truth.
 | `Z` | 1.5× / 6× | `[` `]` | Slower / faster clock |
 | `S` | Stadimeter on / off | `+` `-` | Zoom the plot |
 | `↑` `↓` | Lift / lower the stadimeter ghost | `Esc` | Dismiss a warning |
+| `M` | Audio on / off | | |
 
 ## Architecture
 
-About 3,900 lines of plain JavaScript, HTML and CSS. No framework, no bundler, no image or
-sound files: every picture on screen is drawn at run time on a 2D canvas.
+About 4,300 lines of plain JavaScript, HTML and CSS. No framework, no bundler, no image or
+sound files: every picture is drawn at run time on a 2D canvas and every sound is
+synthesised with the Web Audio API.
 
 ### Principles
 
@@ -135,7 +146,8 @@ Loaded in this order by `index.html`; each depends only on those above it.
 | `js/periscope.js` | `Periscope` | 779 | The periscope view: sky, sea, target, damage, lens effects, reticle, stadimeter |
 | `js/plot.js` | `Plot` | 299 | The plotting board: pan, zoom, pick, and drawing of tracks, fixes and solution |
 | `js/tutorial.js` | `Tutorial` | 318 | The coach: 18 steps, each a predicate over game state |
-| `js/main.js` | `game` (debug) | 528 | Game loop, input, read-outs, log, debrief, persistence, safety prompts |
+| `js/audio.js` | `Sound` | 356 | Synthesised sound: watches the world each frame and plays what changed |
+| `js/main.js` | `game` (debug) | 552 | Game loop, input, read-outs, log, debrief, persistence, safety prompts |
 
 ```
             index.html + css/style.css
@@ -143,8 +155,8 @@ Loaded in this order by `index.html`; each depends only on those above it.
                     main.js ───────────── tutorial.js
         (loop, input, read-outs, log)     (reads state, coaches)
           │            │           │
-     periscope.js   plot.js        │
-       │      │        │           │
+     periscope.js   plot.js     audio.js
+       │      │        │    (reads state, plays)
    ships.js  weather.js│           │
        └──────┴────────┴───────────┘
                     sim.js
@@ -355,6 +367,34 @@ say *what* is wrong: "the ghost is too low", "she is 1.3° to the left". Marks m
 out in bearing or 8% out in range are struck off the plot with the reason. It talks to the
 game only through the small `api` object `main.js` passes to `Tutorial.create`.
 
+### Sound (`js/audio.js`)
+
+There are no audio files. Each sound is a *voice*: a function `(context, destination,
+startTime, …)` that schedules oscillators and filtered noise. Because a voice takes its
+context as an argument, the same code plays live or renders into an `OfflineAudioContext`,
+which is how levels and durations were checked (`Sound.render`).
+
+The game never calls a sound. `Sound.update(world, { timeScale })` runs once a frame and
+compares the world with what it saw last time:
+
+| Change seen | Sound |
+| --- | --- |
+| A torpedo that was not there before | Tube firing; then, at 1× only, the torpedo's screws fading over about 13 seconds |
+| Any torpedo still running, at 1× | A stopwatch tick each game second |
+| A torpedo's state becomes `hit` | Explosion, delayed by range ÷ 1,640 yd/s (the speed of sound in sea water) and quieter with range |
+| A torpedo's state becomes `dud` | A dull clang, delayed the same way |
+| `scopeUp` flips | Hoist motor for 0.9 s, a clunk as it seats, and water streaming off when going up |
+| Scope up and exposure above 0.3 | A heartbeat, from 44 a minute and quiet up to 150 a minute and loud as exposure nears 1 |
+
+Running sounds (screws, stopwatch) are dropped when the clock is above 1×, since they
+belong to real time. One-off events and the heartbeat play at any speed; nothing plays
+while paused. A new contact is adopted silently. Browsers only allow sound after a click or
+key press, so the audio context is created on the first one. Output goes through a master
+gain (the volume slider) and a limiter.
+
+To add a sound, write a voice in `V` and a rule in `update()`. `Sound.play('explosion')`
+in the console auditions any voice.
+
 ### Controller (`js/main.js`)
 
 Holds the UI-side state the simulation does not need: selected class, the angle-on-the-bow
@@ -380,6 +420,8 @@ own clock changes (new contact, tutorial steps) call `setTimeScale` directly and
   within reach.
 
 The renderers have no automated tests. They were checked by eye with `tools/harness.js`.
+Sound was checked by rendering each voice offline and measuring it, and by counting which
+voices the game triggers in a scripted attack. Nobody has tuned it by ear yet.
 
 ## Historical basis and references
 

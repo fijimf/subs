@@ -39,6 +39,28 @@
   if (store.get('fc.lookouts') != null) lookoutsEl.value = store.get('fc.lookouts');
   const lookoutRate = () => Number(lookoutsEl.value);
 
+  // Sound: on by default, with the choice and the level remembered.
+  const soundBtn = $('bAudio'); // not bSound: that one asks the sound operator for a bearing
+  const volEl = $('volume');
+  function syncSound() {
+    soundBtn.textContent = Sound.muted ? 'Audio off' : 'Audio on';
+    soundBtn.setAttribute('aria-pressed', String(!Sound.muted));
+    volEl.disabled = Sound.muted;
+  }
+  function toggleSound() {
+    Sound.setMuted(!Sound.muted);
+    store.set('fc.muted', Sound.muted ? '1' : '0');
+    syncSound();
+  }
+  if (!Sound.available) $('soundBox').hidden = true;
+  if (store.get('fc.volume') != null) volEl.value = store.get('fc.volume');
+  Sound.setVolume(volEl.value);
+  Sound.setMuted(store.get('fc.muted') === '1');
+  syncSound();
+  soundBtn.addEventListener('click', () => { soundBtn.blur(); toggleSound(); });
+  volEl.addEventListener('input', () => { Sound.setVolume(volEl.value); store.set('fc.volume', volEl.value); });
+  volEl.addEventListener('change', () => volEl.blur());
+
   const condEl = $('conditions');
   for (const p of Object.values(Weather.PRESETS)) condEl.append(new Option(p.name, p.id));
   // Roll the weather for this contact (or take the one chosen) and tell the scope and the sim.
@@ -330,6 +352,7 @@
       case ' ': mark(); break;
       case 'p': toggleScope(); break;
       case 'escape': hideScopeWarn(); break;
+      case 'm': toggleSound(); break;
       case 'z': scope.togglePower(); syncButtons(); break;
       case 's': scope.stadOn = !scope.stadOn; syncButtons(); break;
       case 'f': fire(); break;
@@ -456,6 +479,7 @@
     }
 
     S.step(world, dt * timeScale);
+    Sound.update(world, { timeScale });
     for (const ev of world.events) log(ev.text, ev.kind, ev.t);
     world.events.length = 0;
     if (world.over && !debriefed) debrief();

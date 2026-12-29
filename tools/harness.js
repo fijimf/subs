@@ -5,6 +5,7 @@
 // then:
 //   shot('dusk', 6, 1200, 60, { cls: 'freighter', sun: 55 })   // pose the target in the periscope
 //   sheet('freighter', 70, 8.5, 100)                           // one ship, big, on a plain card
+//   listen()                                                   // play every sound in turn
 (function () {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   window.__errs = [];
@@ -70,6 +71,16 @@
       haze: 0.02, hazeColor: p.sky.horizon, detail: true, speed: 10, t: 1,
       light: { amb: p.light.amb, sun: p.light.sun, dir: [Math.cos(r) * k, Math.sin(r) * k] },
     });
+  };
+
+  // Play each sound in turn, two seconds apart (click the page first so audio is allowed).
+  window.listen = async () => {
+    const list = [['hoist', true], ['hoist', false], ['fire'], ['whine'], ['tick', 0], ['tick', 1], ['explosion', 1], ['explosion', 0.5], ['dud'], ['heartbeat', 0.3], ['heartbeat', 1]];
+    for (const [name, ...args] of list) {
+      console.log(name, ...args);
+      Sound.play(name, ...args);
+      await wait(name === 'whine' ? 8000 : name === 'explosion' ? 5000 : 2000);
+    }
   };
 
   // Average milliseconds per frame over n frames.
