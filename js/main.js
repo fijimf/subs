@@ -100,30 +100,64 @@
 
   function refit() { fit = S.fitTrack(world.obs); }
 
-  // With the clock run up, exposure builds that many times faster in real time,
-  // so the scope does not go up at more than 1× without asking first.
+  // With the clock run up, exposure builds that many times faster in real time.
+  // So a fast clock and a raised scope never come together without asking first,
+  // whichever of the two the player reaches for second.
   const warnEl = $('scopeWarn');
-  function hideScopeWarn() { warnEl.hidden = true; }
-  function raiseScope(slow) {
+  let warnChoice = null; // what the open warning's answers do
+  function hideScopeWarn() { warnEl.hidden = true; warnChoice = null; }
+  function askScope(c) {
+    warnChoice = c;
+    $('scopeWarnTitle').textContent = c.title;
+    $('scopeWarnText').textContent = c.text;
+    $('bWarnSlow').lastElementChild.textContent = c.safeLabel;
+    $('bWarnFast').lastElementChild.textContent = c.fastLabel;
+    $('bWarnCancel').lastElementChild.textContent = c.cancelLabel;
+    warnEl.hidden = false;
+  }
+  function answerScope(which) {
+    const c = warnChoice;
     hideScopeWarn();
-    if (slow) setTimeScale(1);
-    world.scopeUp = true;
-    syncButtons();
+    if (c && c[which]) c[which]();
   }
+  function setScope(up) { world.scopeUp = up; syncButtons(); }
+  const lookRatio = (ts) => `her lookouts get ${ts} seconds of looking for every one of yours`;
+
   function toggleScope() {
-    if (!warnEl.hidden) return raiseScope(true); // P a second time takes the safe answer
+    if (warnChoice) return answerScope('safe'); // P a second time takes the safe answer
     if (!world.scopeUp && timeScale > 1) {
-      $('scopeWarnText').textContent = `Time is running at ${timeScale}×. With the scope up, her lookouts get ${timeScale} seconds of looking for every one of yours.`;
-      $('bWarnFast').lastElementChild.textContent = `Raise at ${timeScale}×`;
-      warnEl.hidden = false;
-      return;
+      const ts = timeScale;
+      return askScope({
+        title: 'Clock is fast',
+        text: `Time is running at ${ts}×. With the scope up, ${lookRatio(ts)}.`,
+        safeLabel: 'Slow to 1× and raise',
+        fastLabel: `Raise at ${ts}×`,
+        cancelLabel: 'Stay down',
+        safe: () => { setTimeScale(1); setScope(true); },
+        fast: () => setScope(true),
+      });
     }
-    world.scopeUp = !world.scopeUp;
-    syncButtons();
+    setScope(!world.scopeUp);
   }
-  $('bWarnSlow').addEventListener('click', (e) => { e.currentTarget.blur(); raiseScope(true); });
-  $('bWarnFast').addEventListener('click', (e) => { e.currentTarget.blur(); raiseScope(false); });
-  $('bWarnCancel').addEventListener('click', (e) => { e.currentTarget.blur(); hideScopeWarn(); });
+
+  // The clock buttons and keys come through here; the game itself calls setTimeScale.
+  function requestTimeScale(ts) {
+    if (world.scopeUp && ts > 1 && ts > timeScale) {
+      return askScope({
+        title: 'Scope is up',
+        text: `At ${ts}×, ${lookRatio(ts)}.`,
+        safeLabel: `Down scope, then ${ts}×`,
+        fastLabel: `${ts}× with the scope up`,
+        cancelLabel: `Stay at ${timeScale === 0 ? 'pause' : timeScale + '×'}`,
+        safe: () => { setScope(false); setTimeScale(ts); },
+        fast: () => setTimeScale(ts),
+      });
+    }
+    setTimeScale(ts);
+  }
+  for (const [id, which] of [['bWarnSlow', 'safe'], ['bWarnFast', 'fast'], ['bWarnCancel', 'cancel']]) {
+    $(id).addEventListener('click', (e) => { e.currentTarget.blur(); answerScope(which); });
+  }
 
   function mark() {
     if (!world.scopeUp) return log('The scope is down.', 'dim');
@@ -215,7 +249,7 @@
   }
 
   $('timeScale').addEventListener('click', (e) => {
-    if (e.target.dataset.ts != null) setTimeScale(Number(e.target.dataset.ts));
+    if (e.target.dataset.ts != null) requestTimeScale(Number(e.target.dataset.ts));
   });
   $('bells').addEventListener('click', (e) => {
     if (e.target.dataset.kt != null) setBell(Number(e.target.dataset.kt));
@@ -301,8 +335,8 @@
       case 'f': fire(); break;
       case '+': case '=': plot.zoom(1.4); break;
       case '-': case '_': plot.zoom(1 / 1.4); break;
-      case '[': setTimeScale([0, 1, 2, 4, 8, 16][Math.max(0, [0, 1, 2, 4, 8, 16].indexOf(timeScale) - 1)]); break;
-      case ']': setTimeScale([0, 1, 2, 4, 8, 16][Math.min(5, [0, 1, 2, 4, 8, 16].indexOf(timeScale) + 1)]); break;
+      case '[': requestTimeScale([0, 1, 2, 4, 8, 16][Math.max(0, [0, 1, 2, 4, 8, 16].indexOf(timeScale) - 1)]); break;
+      case ']': requestTimeScale([0, 1, 2, 4, 8, 16][Math.min(5, [0, 1, 2, 4, 8, 16].indexOf(timeScale) + 1)]); break;
     }
   });
   window.addEventListener('keyup', (e) => {

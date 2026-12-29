@@ -91,9 +91,9 @@ h2, h3 {
 .scopeWarn {
   position: absolute;
   left: 50%;
-  top: 58%;
+  bottom: 5%;
   transform: translateX(-50%);
-  width: min(86%, 380px);
+  width: min(88%, 380px);
   padding: 12px 14px;
   background: rgba(16, 20, 22, 0.96);
   border: 1px solid var(--amber);
