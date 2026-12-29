@@ -62,7 +62,13 @@
 
   <section class="panel" id="plotPanel">
     <h2>Plot</h2>
-    <canvas id="plot"></canvas>
+    <div class="plotWrap">
+      <canvas id="plot"></canvas>
+      <div class="zoom">
+        <button id="bZoomIn" title="Zoom in  ( + )" aria-label="Zoom in">+</button>
+        <button id="bZoomOut" title="Zoom out  ( − )" aria-label="Zoom out">−</button>
+      </div>
+    </div>
     <dl class="readouts">
       <div><dt>Plot course</dt><dd id="pCourse">—</dd></div>
       <div><dt>Plot speed</dt><dd id="pSpeed">—</dd></div>
@@ -73,7 +79,7 @@
       <button id="bCentre">Centre plot</button>
       <label class="check"><input type="checkbox" id="reveal"> Show actual track</label>
     </div>
-    <p class="hint">Each mark with a range drops a fix. The dashed line is the best straight track through the fixes in use. Click a fix to strike it out. Drag to pan, scroll to zoom.</p>
+    <p class="hint">Each mark with a range drops a fix. The dashed line is the best straight track through the fixes in use. Click a fix to strike it out. Drag to pan. Zoom with the buttons, <kbd>+</kbd> <kbd>−</kbd>, or scroll.</p>
     <ul class="legend">
       <li><i style="background:#1d3557"></i>Own ship</li>
       <li><i style="background:#3b3a36"></i>Fixes and plot</li>

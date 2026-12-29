@@ -80,14 +80,19 @@
       c.addEventListener('wheel', (e) => {
         e.preventDefault();
         const r = c.getBoundingClientRect();
-        const mx = e.clientX - r.left;
-        const my = e.clientY - r.top;
-        const wx = this.cx + (mx - this.W / 2) / this.k;
-        const wy = this.cy - (my - this.H / 2) / this.k;
-        this.k = Math.max(0.012, Math.min(0.6, this.k * Math.exp(-e.deltaY * 0.0015)));
-        this.cx = wx - (mx - this.W / 2) / this.k;
-        this.cy = wy + (my - this.H / 2) / this.k;
+        // A trackpad pinch arrives as a ctrl+wheel with small deltas, so give it more bite.
+        const gain = e.ctrlKey ? 0.012 : 0.0015;
+        this.zoom(Math.exp(-e.deltaY * gain), e.clientX - r.left, e.clientY - r.top);
       }, { passive: false });
+    }
+
+    // Scale by `factor`, keeping the given screen point (default: the centre) where it is.
+    zoom(factor, mx = this.W / 2, my = this.H / 2) {
+      const wx = this.cx + (mx - this.W / 2) / this.k;
+      const wy = this.cy - (my - this.H / 2) / this.k;
+      this.k = Math.max(0.012, Math.min(0.6, this.k * factor));
+      this.cx = wx - (mx - this.W / 2) / this.k;
+      this.cy = wy + (my - this.H / 2) / this.k;
     }
 
     // Index of the fix nearest a screen point, or -1.

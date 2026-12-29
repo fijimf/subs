@@ -87,15 +87,35 @@ h2, h3 {
   color: var(--dim);
 }
 
-canvas#scope, canvas#plot {
-  display: block;
+.plotWrap { position: relative; }
+.zoom { position: absolute; top: 8px; left: 8px; display: flex; flex-direction: column; }
+.zoom button {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  font: 600 18px/1 var(--mono);
+  color: #3b3a36;
+  background: rgba(232, 225, 205, 0.92);
+  border: 1px solid #8f8a78;
+  border-radius: 0;
+}
+.zoom button:first-child { border-radius: 4px 4px 0 0; }
+.zoom button:last-child { border-radius: 0 0 4px 4px; margin-top: -1px; }
+.zoom button:hover { background: #fff8e2; }
+
+canvas#scope, canvas#plot, .plotWrap {
   width: 100%;
   max-width: clamp(300px, calc(100vh - 372px), 620px);
-  aspect-ratio: 1;
   margin: 0 auto;
+}
+
+canvas#scope, canvas#plot {
+  display: block;
+  aspect-ratio: 1;
   border-radius: 3px;
   touch-action: none;
 }
+.plotWrap canvas#plot { max-width: none; }
 
 canvas#scope { cursor: ew-resize; background: #07090a; }
 canvas#plot { cursor: grab; background: #e8e1cd; }

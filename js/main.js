@@ -201,6 +201,8 @@
   $('bAob').addEventListener('click', courseFromAob);
   $('bPlotTdc').addEventListener('click', plotToTdc);
   $('bFire').addEventListener('click', fire);
+  $('bZoomIn').addEventListener('click', () => plot.zoom(1.4));
+  $('bZoomOut').addEventListener('click', () => plot.zoom(1 / 1.4));
   $('bCentre').addEventListener('click', () => {
     const pts = [world.own].concat(world.obs.filter((o) => o.range != null));
     if (world.tdc.has) pts.push(world.tdc);
@@ -262,6 +264,8 @@
       case 'z': scope.togglePower(); syncButtons(); break;
       case 's': scope.stadOn = !scope.stadOn; syncButtons(); break;
       case 'f': fire(); break;
+      case '+': case '=': plot.zoom(1.4); break;
+      case '-': case '_': plot.zoom(1 / 1.4); break;
       case '[': setTimeScale([0, 1, 2, 4, 8, 16][Math.max(0, [0, 1, 2, 4, 8, 16].indexOf(timeScale) - 1)]); break;
       case ']': setTimeScale([0, 1, 2, 4, 8, 16][Math.min(5, [0, 1, 2, 4, 8, 16].indexOf(timeScale) + 1)]); break;
     }
